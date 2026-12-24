@@ -210,16 +210,18 @@ Claude 只需把上面的 `~/.omp` 换成 `~/.claude`、配置模板换成
 
 所有 lark-bot 实例共用同一套论文功能（`papers.py` + `PAPER_HOME`），通过飞书命令控制：
 
-- `/paper-start`：启用**本实例**的每日推送；
-- `/paper-stop`：关闭本实例的每日推送；
-- `/paper-status`：查看关注方向、今日状态、共享库、文档 profile 和 S2/HF TODO。
+- `/paper-start`：启用**本实例**的论文推送；
+- `/paper-stop`：关闭本实例的论文推送；
+- `/paper-status`：查看关注方向、当前状态、共享库、文档 profile 和 S2/HF TODO。
 
-每天 `PAPER_PUSH_TIME`（默认 08:30）从 arXiv 抓取 `topics.json` 里的分类/关键词，
-按关键词、会议、开源、时效等规则打分，去重后交给助手挑选 **4～8 篇**高质量论文，
-生成中文速递并推送。多个 bot 共用 `digest_runs` 表做原子抢占，**同一天只会有一个实例推送**，
-不会重复轰炸。`PAPER_LOOKBACK_HOURS` 默认 96 小时，覆盖 arXiv 的公告延迟和周末。
-arXiv export API 返回 429/5xx 时，抓取会自动退回 `/list/<category>/new` 和 `/abs/<id>`
-页面解析，不依赖 API 配额。
+默认每天 `PAPER_PUSH_TIME`（默认 08:30）从 arXiv 抓取 `topics.json` 里的分类/关键词，
+按关键词、会议、开源、时效等规则打分，去重后交给助手挑选高质量论文，
+生成中文速递并推送。把 `PAPER_SCHEDULE` 设为 `weekly` 可改为每周推送，
+`PAPER_WEEKDAY` 指定星期（0=周一，6=周日），同时建议把 `PAPER_LOOKBACK_HOURS`
+调到 168 覆盖一周。`PAPER_CLASSICS` 控制每次额外推荐的经典论文数量。
+多个 bot 共用 `digest_runs` 表做原子抢占，**同一次（同一天）只会有一个实例推送**，
+不会重复轰炸。arXiv export API 返回 429/5xx 时，抓取会自动退回
+`/list/<category>/new` 和 `/abs/<id>` 页面解析，不依赖 API 配额。
 
 默认布局：
 

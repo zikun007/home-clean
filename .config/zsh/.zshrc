@@ -325,3 +325,8 @@ export PATH=${(j.:.)path}
 if [[ -n "$TMUX" && -f "$XDG_CONFIG_HOME/tmux/tmux.conf" ]]; then
   tmux source-file "$XDG_CONFIG_HOME/tmux/tmux.conf"
 fi
+
+# direnv：按项目加载 .envrc（如 PYTHONPYCACHEPREFIX 指向项目内 .pycache）
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook zsh)"
+fi

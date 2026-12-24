@@ -78,9 +78,12 @@ class Config:
     paper_topics_file: Path | None = None
     paper_push_time: str = "08:30"
     paper_timezone: str = ""
-    paper_min: int = 4
-    paper_max: int = 8
+    paper_schedule: str = "daily"
+    paper_weekday: int = 6
+    paper_min: int = 2
+    paper_max: int = 3
     paper_lookback_hours: int = 96
+    paper_classics: int = 1
     paper_http_timeout: int = 25
     paper_category_limit: int | None = None
     paper_max_results_per_category: int | None = None
@@ -249,9 +252,12 @@ def load_config(home: Path) -> Config:
         paper_topics_file=topics_file,
         paper_push_time=pick("PAPER_PUSH_TIME", "08:30").strip() or "08:30",
         paper_timezone=pick("PAPER_TIMEZONE", "").strip(),
-        paper_min=max(1, pick_int("PAPER_MIN", 4)),
-        paper_max=max(1, pick_int("PAPER_MAX", 8)),
+        paper_schedule=pick("PAPER_SCHEDULE", "daily").strip().lower() or "daily",
+        paper_weekday=max(0, min(6, pick_int("PAPER_WEEKDAY", 6))),
+        paper_min=max(1, pick_int("PAPER_MIN", 2)),
+        paper_max=max(1, pick_int("PAPER_MAX", 3)),
         paper_lookback_hours=max(1, pick_int("PAPER_LOOKBACK_HOURS", 96)),
+        paper_classics=max(0, pick_int("PAPER_CLASSICS", 1)),
         paper_http_timeout=max(5, pick_int("PAPER_HTTP_TIMEOUT", 25)),
         paper_category_limit=(
             max(1, raw_category_limit) if raw_category_limit > 0 else None
@@ -286,8 +292,14 @@ def validate_config(cfg: Config) -> None:
         )
     if not re.fullmatch(r"\d{2}:\d{2}", cfg.paper_push_time):
         errors.append("PAPER_PUSH_TIME 必须是 HH:MM")
+    if cfg.paper_schedule not in ("daily", "weekly"):
+        errors.append("PAPER_SCHEDULE 必须是 daily/weekly")
+    if not (0 <= cfg.paper_weekday <= 6):
+        errors.append("PAPER_WEEKDAY 必须是 0-6（周一=0，周日=6）")
     if not (1 <= cfg.paper_min <= cfg.paper_max <= 20):
         errors.append("PAPER_MIN/PAPER_MAX 需满足 1 <= MIN <= MAX <= 20")
+    if not (0 <= cfg.paper_classics <= 5):
+        errors.append("PAPER_CLASSICS 必须在 0-5 之间")
     if not cfg.owner_id.startswith("ou_"):
         errors.append("OWNER_ID 必须形如 ou_xxx")
     if cfg.group_mode not in ("off", "owner", "mention", "all"):

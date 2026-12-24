@@ -212,6 +212,66 @@ class StoreAndDigestTests(unittest.TestCase):
         self.assertEqual(task["status"], "running")
 
 
+class ScheduleTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _service(self, **overrides):
+        cfg = make_cfg(self.root, **overrides)
+        service = papers.PaperService(
+            cfg, fetcher=FakeFetcher([]),
+            store=papers.PaperStore(cfg.paper_home),
+        )
+        self.addCleanup(service.close)
+        return service
+
+    def test_weekly_only_fires_on_configured_weekday(self):
+        service = self._service(
+            paper_schedule="weekly", paper_weekday=6,
+            paper_push_time="08:30", paper_enabled_default=True,
+        )
+        service.now = lambda: datetime(2026, 11, 29, 8, 29)  # Sunday
+        self.assertFalse(service.should_push_now())
+        service.now = lambda: datetime(2026, 11, 29, 8, 30)  # Sunday
+        self.assertTrue(service.should_push_now())
+        service.now = lambda: datetime(2026, 11, 30, 9, 0)  # Monday
+        self.assertFalse(service.should_push_now())
+        self.assertEqual(service.schedule_text(), "每周周日 08:30")
+
+    def test_daily_still_fires_every_day(self):
+        service = self._service(
+            paper_schedule="daily", paper_push_time="08:30",
+            paper_enabled_default=True,
+        )
+        service.now = lambda: datetime(2026, 11, 30, 8, 30)  # Monday
+        self.assertTrue(service.should_push_now())
+        self.assertEqual(service.schedule_text(), "每天 08:30")
+
+    def test_weekly_prompt_requests_week_window_and_two_classics(self):
+        items = [fake_paper(f"2601.4000{i}", f"Robot navigation {i}")
+                 for i in range(6)]
+        cfg = make_cfg(
+            self.root, paper_schedule="weekly", paper_weekday=6,
+            paper_min=3, paper_max=5, paper_classics=2,
+            paper_lookback_hours=168,
+        )
+        service = papers.PaperService(
+            cfg, fetcher=FakeFetcher(items),
+            store=papers.PaperStore(cfg.paper_home),
+        )
+        self.addCleanup(service.close)
+        plan = service.build_plan("2026-11-29")
+        self.assertIsNotNone(plan)
+        self.assertIn("每周论文速递任务", plan.prompt)
+        self.assertIn("过去 7 天", plan.prompt)
+        self.assertIn("3～5 篇", plan.prompt)
+        self.assertIn("--count 2", plan.prompt)
+
+
 class ArxivHtmlFallbackTests(unittest.TestCase):
     def setUp(self):
         self.fetcher = papers.ArxivFetcher(timeout=1, delay=0)
