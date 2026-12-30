@@ -19,3 +19,9 @@
 [safe]
 	directory = /opt/homebrew/Homebrew/Library/Taps/homebrew/homebrew-core
 	directory = /opt/homebrew/Homebrew/Library/Taps/homebrew/homebrew-cask
+[credential "https://github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential

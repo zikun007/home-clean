@@ -232,16 +232,30 @@ command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 
 
 # ---------------------------------------------------------
-# 终端代理开关（PAC 中的内网代理节点）
+# 终端代理开关
+#   proxy_on        本机 FlClash 混合端口 7890（HTTP/SOCKS5 共用，默认）
+#   proxy_on work   PAC 中的内网代理节点 10.8.0.242:8838（仅 HTTP）
+# 修改前的原文件备份见 .zshrc.bak-20261101
 # ---------------------------------------------------------
 proxy_on() {
-  export http_proxy="http://10.8.0.242:8838"
-  export https_proxy="http://10.8.0.242:8838"
+  local addr name
+  case "${1:-clash}" in
+    clash) addr="127.0.0.1:7890";   name="FlClash" ;;
+    work)  addr="10.8.0.242:8838";  name="内网代理" ;;
+    *) print -P "%F{red}用法%f: proxy_on [clash|work]"; return 1 ;;
+  esac
+  export http_proxy="http://$addr"
+  export https_proxy="http://$addr"
+  if [[ "$1" == work ]]; then
+    unset all_proxy   # 内网节点不提供 SOCKS5，清掉切换前残留的设置
+  else
+    export all_proxy="socks5://$addr"
+  fi
   export HTTP_PROXY="$http_proxy"
   export HTTPS_PROXY="$https_proxy"
   export no_proxy="localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,horizon.ai,horizon.cc,hobot.cc,horizon.auto,hogpu.cc,gua.com,guasemi.com,aliyuncs.com,feishu.cn,larksuite.com,feishucdn.com"
   export NO_PROXY="$no_proxy"
-  print -P "%F{green}proxy on%f -> 10.8.0.242:8838"
+  print -P "%F{green}proxy on%f -> $addr ($name)"
 }
 
 proxy_off() {
@@ -326,7 +340,13 @@ if [[ -n "$TMUX" && -f "$XDG_CONFIG_HOME/tmux/tmux.conf" ]]; then
   tmux source-file "$XDG_CONFIG_HOME/tmux/tmux.conf"
 fi
 
-# direnv：按项目加载 .envrc（如 PYTHONPYCACHEPREFIX 指向项目内 .pycache）
-if command -v direnv >/dev/null 2>&1; then
-  eval "$(direnv hook zsh)"
+# ROS 2 / colcon：在 Pixi/Conda 提供 argcomplete 时注册命令补全。
+if (( $+commands[register-python-argcomplete] )); then
+  eval "$(register-python-argcomplete --shell zsh ros2)"
+  eval "$(register-python-argcomplete --shell zsh colcon)"
+fi
+
+# 保证后加载的补全脚本不会覆盖 fzf-tab 的 Tab 绑定。
+if (( $+functions[enable-fzf-tab] )); then
+  enable-fzf-tab
 fi

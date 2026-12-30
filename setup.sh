@@ -265,7 +265,7 @@ install_deps_linux() {
     local pkg
     # 基础工具；fzf 供 .zshrc 的 fzf/fzf-tab 插件使用
     local aliases=(zsh:zsh tmux:tmux vim:vim git:git curl:curl wget:wget xclip:xclip fontconfig:fontconfig \
-        fzf:fzf eza:eza fd-find:fd-find bat:bat ripgrep:ripgrep btop:btop)
+        fzf:fzf eza:eza fd-find:fd-find ripgrep:ripgrep btop:btop)
     # C++ 工具链：编译器 + 构建 + 调试 + 静态分析 + 格式化
     aliases+=(build-essential:build-essential cmake:cmake ninja-build:ninja-build \
         gdb:gdb clang:clang clangd:clangd clang-format:clang-format clang-tidy:clang-tidy \
@@ -317,7 +317,7 @@ install_deps_macos() {
     # 不要装 llvm：那是整套 1.8GB 的 clang，而 clang-format 独立包只有 3.8MB。
     # 不装 zsh：macOS 自带 /bin/zsh，两套 zsh 会共用 zcompdump/p10k 的 .zwc
     # 互相覆盖（zsh 5.9 vs 5.9.2 编译版本不同 → "zwc file has wrong version"）。
-    for formula in tmux vim git wget fzf eza fd bat ripgrep btop fontconfig \
+    for formula in tmux vim git wget fzf eza fd ripgrep btop fontconfig \
         cmake ninja clang-format ccache pkg-config; do
         brew list --formula "$formula" &>/dev/null || missing+=("$formula")
     done
